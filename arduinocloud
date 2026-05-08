@@ -1,0 +1,82 @@
+#include "thingProperties.h"
+#include <DHT.h>
+#include <LiquidCrystal_I2C.h>
+
+#define DHT11_PIN D5
+#define AO_PIN A0
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+DHT dht11(DHT11_PIN, DHT11);
+
+void setup() {
+  Serial.begin(9600);
+  delay(1500); 
+
+  dht11.begin();
+  lcd.init();
+  lcd.backlight();
+
+  lcd.setCursor(0, 0);
+  lcd.print("Weather System");
+  lcd.setCursor(0, 1);
+  lcd.print("Connecting...");
+  
+  initProperties();
+
+  ArduinoCloud.begin(ArduinoIoTPreferredConnection);
+
+  setDebugMessageLevel(2);
+  ArduinoCloud.printDebugInfo();
+
+  delay(2000);
+  lcd.clear();
+}
+
+void loop() {
+  ArduinoCloud.update();
+
+  float h = dht11.readHumidity();
+  float t = dht11.readTemperature();
+
+  int rainValue = analogRead(AO_PIN);
+  int rain = map(rainValue, 0, 1023, 100, 0);
+
+  Serial.print("Temp: ");
+  Serial.print(t);
+  Serial.print(" C | Humidity: ");
+  Serial.print(h);
+  Serial.print(" % | Rain: ");
+  Serial.println(rain);
+
+  if (isnan(t) || isnan(h)) {
+    lcd.setCursor(0, 0);
+    lcd.print("DHT Failed     ");
+    lcd.setCursor(0, 1);
+    lcd.print("Check wiring   ");
+
+    Serial.println("DHT sensor failed!");
+  } 
+  else {
+    temperature = t;
+    humidity = h;
+    rainPercent = rain;
+
+    lcd.setCursor(0, 0);
+    lcd.print("T:");
+    lcd.print(t, 1);
+    lcd.print((char)223);
+    lcd.print("C ");
+
+    lcd.setCursor(10, 0);
+    lcd.print("R:");
+    lcd.print(rain);
+    lcd.print("% ");
+
+    lcd.setCursor(0, 1);
+    lcd.print("H:");
+    lcd.print(h, 1);
+    lcd.print("%       ");
+  }
+
+  delay(2000);
+}
